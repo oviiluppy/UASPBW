@@ -1,0 +1,1 @@
+<span class="ini"><i>{{ collect(explode(' ', $nama))->take(2)->map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('') }}</i>{{ $nama }}</span>
