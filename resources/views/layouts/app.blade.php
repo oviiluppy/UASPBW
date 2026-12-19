@@ -90,19 +90,15 @@
                 <h1>@yield('title')</h1>
                 <p>@yield('subtitle')</p>
             </div>
-
-            {{-- Kartu pengguna + tombol Keluar (desktop) --}}
-            <div class="user">
-                <span class="av">{{ $inisial }}</span>
-                <div class="who">
-                    <b>{{ $user->name }}</b>
-                    <span>{{ now()->translatedFormat('l, j F Y') }}</span>
+            <details class="um">
+                <summary aria-label="Menu pengguna">
+                    <span class="who"><b>{{ $user->name }}</b><span>{{ now()->translatedFormat('l, j F Y') }}</span></span>
+                    <span class="av">{{ $inisial }}</span>
+                </summary>
+                <div class="drop">
+                    <form method="post" action="{{ route('logout') }}">@csrf<button type="submit">Keluar</button></form>
                 </div>
-                <form method="post" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="btn-keluar">{!! $svg('keluar', 18) !!}Keluar</button>
-                </form>
-            </div>
+            </details>
         </div>
 
         @if (session('ok'))<div class="alert ok" role="status">{{ session('ok') }}</div>@endif

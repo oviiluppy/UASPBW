@@ -1,95 +1,133 @@
 @extends('layouts.app')
 
-@section('title', 'Data Pelanggan')
-@section('subtitle', 'Kelola data pembeli')
+@section('title', 'Persediaan')
+@section('subtitle', 'Catat telur masuk, kurangi stok, dan pantau stok')
 
 @section('content')
+@php
+    use App\Support\Fmt;
+
+    // Dua form memakai nama kolom yang sama, jadi isian lama (old) hanya dipakai di form yang dikirim.
+    $formDikirim = old('_form');
+    $nilai = fn ($kolom, $form, $bawaan = null) => $formDikirim === $form ? old($kolom, $bawaan) : $bawaan;
+    $hariIni = now()->toDateString();
+@endphp
+
+{{-- Ringkasan stok (ponsel) --}}
+<div class="card stok-m only-m">
+    <small>Stok saat ini</small>
+    <b>{{ Fmt::kg($stok) }}</b>
+</div>
+
 <div class="cols">
-    {{-- Form tambah / ubah (di ponsel hanya tampil saat menambah atau mengubah) --}}
-    <div class="card form-pel {{ $formTerbuka ? 'open' : '' }}" id="form">
-        <h2>Tambah / ubah pelanggan</h2>
-        <form method="post" action="{{ $edit ? route('pelanggan.update', $edit) : route('pelanggan.store') }}">
-            @csrf
-            @if ($edit) @method('PUT') @endif
-            <div class="f">
-                <label for="nama">Nama</label>
-                <input id="nama" type="text" name="nama" value="{{ old('nama', $edit->nama ?? '') }}" maxlength="100" placeholder="Contoh: Bu Rina" required @if ($formTerbuka) autofocus @endif>
-                @error('nama')<div class="err-t">{{ $message }}</div>@enderror
-            </div>
-            <div class="f">
-                <label for="telp">No. telepon</label>
-                <input id="telp" type="text" name="no_telepon" value="{{ old('no_telepon', $edit->no_telepon ?? '') }}" maxlength="20" inputmode="tel" placeholder="Contoh: 0812-0000-0001">
-                @error('no_telepon')<div class="err-t">{{ $message }}</div>@enderror
-            </div>
-            <div class="f">
-                <label for="alamat">Alamat</label>
-                <input id="alamat" type="text" name="alamat" value="{{ old('alamat', $edit->alamat ?? '') }}" maxlength="500" placeholder="Contoh: Subang Kota">
-                @error('alamat')<div class="err-t">{{ $message }}</div>@enderror
-            </div>
-            <button type="submit" class="btn full">Simpan pelanggan</button>
-            @if ($edit)
-                <a href="{{ route('pelanggan.index') }}" class="btn ghost full" style="margin-top:10px">Batal</a>
-            @endif
-        </form>
+    <div class="stack">
+
+        {{-- Catat telur masuk --}}
+        <div class="card">
+            <h2>Catat telur masuk</h2>
+            <form method="post" action="{{ route('persediaan.store') }}">
+                @csrf
+                <input type="hidden" name="_form" value="masuk">
+                <div class="f">
+                    <label for="m_tanggal">Tanggal</label>
+                    <input id="m_tanggal" type="date" name="tanggal" value="{{ $nilai('tanggal', 'masuk', $hariIni) }}" max="{{ $hariIni }}" required>
+                    @if ($pesan = $errors->masuk->first('tanggal'))<div class="err-t">{{ $pesan }}</div>@endif
+                </div>
+                <div class="f">
+                    <label for="m_jumlah">Jumlah (kg)</label>
+                    <input id="m_jumlah" type="number" name="jumlah_kg" value="{{ $nilai('jumlah_kg', 'masuk') }}" step="0.01" min="0.01" inputmode="decimal" placeholder="Contoh: 25" required>
+                    @if ($pesan = $errors->masuk->first('jumlah_kg'))<div class="err-t">{{ $pesan }}</div>@endif
+                </div>
+                <div class="f">
+                    <label for="m_catatan">Catatan</label>
+                    <input id="m_catatan" type="text" name="keterangan" value="{{ $nilai('keterangan', 'masuk') }}" maxlength="255" placeholder="Contoh: Hasil panen pagi">
+                    @if ($pesan = $errors->masuk->first('keterangan'))<div class="err-t">{{ $pesan }}</div>@endif
+                </div>
+                <button type="submit" class="btn full">Simpan</button>
+            </form>
+        </div>
+
+        {{-- Kurangi stok --}}
+        <div class="card">
+            <h2>Kurangi stok</h2>
+            <form method="post" action="{{ route('persediaan.kurangi') }}">
+                @csrf
+                <input type="hidden" name="_form" value="kurangi">
+                <div class="f">
+                    <label for="k_tanggal">Tanggal</label>
+                    <input id="k_tanggal" type="date" name="tanggal" value="{{ $nilai('tanggal', 'kurangi', $hariIni) }}" max="{{ $hariIni }}" required>
+                    @if ($pesan = $errors->kurangi->first('tanggal'))<div class="err-t">{{ $pesan }}</div>@endif
+                </div>
+                <div class="f">
+                    <label for="k_jumlah">Jumlah (kg)</label>
+                    <input id="k_jumlah" type="number" name="jumlah_kg" value="{{ $nilai('jumlah_kg', 'kurangi') }}" step="0.01" min="0.01" inputmode="decimal" placeholder="Contoh: 1,5" required>
+                    @if ($pesan = $errors->kurangi->first('jumlah_kg'))<div class="err-t">{{ $pesan }}</div>@endif
+                </div>
+                <div class="f">
+                    <label for="k_alasan">Alasan (pecah, rusak, busuk)</label>
+                    <input id="k_alasan" type="text" name="keterangan" value="{{ $nilai('keterangan', 'kurangi') }}" maxlength="255" placeholder="Contoh: Telur pecah" required>
+                    @if ($pesan = $errors->kurangi->first('keterangan'))<div class="err-t">{{ $pesan }}</div>@endif
+                </div>
+                <button type="submit" class="btn ghost full">Kurangi stok</button>
+            </form>
+        </div>
     </div>
 
-    {{-- Daftar pelanggan --}}
-    <div>
-        {{-- Tombol tambah (ponsel) --}}
-        <a href="{{ route('pelanggan.index', ['tambah' => 1]) }}#form" class="btn full only-m" style="margin-bottom:16px">+ Tambah pelanggan</a>
+    {{-- Riwayat pergerakan stok --}}
+    <div class="card">
+        <h2>Riwayat pergerakan stok</h2>
 
-        <div class="card">
-            <div class="head-row">
-                <h2>Daftar pelanggan</h2>
-                <a href="{{ route('pelanggan.index', ['tambah' => 1]) }}#form" class="btn only-d">+ Tambah pelanggan</a>
-            </div>
-
-            {{-- Tabel (desktop) --}}
-            <div class="tw only-d">
-                <table>
-                    <thead><tr><th>Nama</th><th>No. telepon</th><th>Alamat</th><th>Aksi</th></tr></thead>
-                    <tbody>
-                    @forelse ($pelanggan as $p)
-                        <tr>
-                            <td>@include('partials.nama', ['nama' => $p->nama])</td>
-                            <td>{{ $p->no_telepon ?: '-' }}</td>
-                            <td>{{ $p->alamat ?: '-' }}</td>
-                            <td class="aksi">
-                                <a href="{{ route('pelanggan.index', ['ubah' => $p->id]) }}#form">Ubah</a><i>·</i>
-                                <form method="post" action="{{ route('pelanggan.destroy', $p) }}" onsubmit="return confirm({{ \Illuminate\Support\Js::from('Hapus pelanggan ' . $p->nama . '?') }})">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="hapus">Hapus</button>
-                                </form>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="4" class="empty">Belum ada pelanggan.</td></tr>
-                    @endforelse
-                    </tbody>
-                </table>
-            </div>
-
-            {{-- Daftar kartu (ponsel) --}}
-            <div class="only-m">
-                @forelse ($pelanggan as $p)
-                    <div class="pel">
-                        <b>{{ $p->nama }}</b>
-                        <small>{{ $p->no_telepon ?: '-' }} · {{ $p->alamat ?: '-' }}</small>
-                        <div class="aksi">
-                            <a href="{{ route('pelanggan.index', ['ubah' => $p->id]) }}#form">Ubah</a>
-                            <form method="post" action="{{ route('pelanggan.destroy', $p) }}" onsubmit="return confirm({{ \Illuminate\Support\Js::from('Hapus pelanggan ' . $p->nama . '?') }})">
-                                @csrf @method('DELETE')
-                                <button type="submit" class="hapus">Hapus</button>
-                            </form>
-                        </div>
-                    </div>
+        {{-- Tabel (desktop) --}}
+        <div class="tw only-d">
+            <table>
+                <thead>
+                    <tr><th>Tanggal</th><th>Jenis</th><th>Jumlah (kg)</th><th>Keterangan</th><th>Stok akhir (kg)</th></tr>
+                </thead>
+                <tbody>
+                @forelse ($riwayat as $r)
+                    @php
+                        $ket = $r->transaksi
+                            ? 'Penjualan ' . ($r->transaksi->pelanggan->nama ?? 'Umum')
+                            : $r->keterangan;
+                    @endphp
+                    <tr>
+                        <td>{{ Fmt::tglPendek($r->tanggal) }}</td>
+                        <td><span class="badge {{ $r->jenis }}">{{ $r->jenis === 'masuk' ? 'Masuk' : 'Keluar' }}</span></td>
+                        <td>{{ Fmt::angka($r->jumlah_kg) }}</td>
+                        <td>{{ $ket }}</td>
+                        <td>{{ Fmt::angka($stokAkhir[$r->id] ?? 0) }}</td>
+                    </tr>
                 @empty
-                    <div class="empty">Belum ada pelanggan.</div>
+                    <tr><td colspan="5" class="empty">Belum ada pergerakan stok.</td></tr>
                 @endforelse
-            </div>
-
-            {{ $pelanggan->links() }}
+                </tbody>
+            </table>
         </div>
+
+        {{-- Daftar (ponsel) --}}
+        <div class="only-m">
+            @forelse ($riwayat as $r)
+                @php
+                    $ket = $r->transaksi
+                        ? 'Penjualan ' . ($r->transaksi->pelanggan->nama ?? 'Umum')
+                        : $r->keterangan;
+                @endphp
+                <div class="li">
+                    <div>
+                        <b>{{ $ket }}</b>
+                        <small>{{ Fmt::tgl($r->tanggal) }} · stok akhir {{ Fmt::angka($stokAkhir[$r->id] ?? 0) }} kg</small>
+                    </div>
+                    <span class="li-r">
+                        <span class="badge {{ $r->jenis }}">{{ $r->jenis === 'masuk' ? 'Masuk' : 'Keluar' }}</span>
+                        <strong>{{ Fmt::angka($r->jumlah_kg) }} kg</strong>
+                    </span>
+                </div>
+            @empty
+                <div class="empty">Belum ada pergerakan stok.</div>
+            @endforelse
+        </div>
+
+        {{ $riwayat->links() }}
     </div>
 </div>
 @endsection
