@@ -63,7 +63,6 @@ class PelangganController extends Controller
         return $request->validate([
             'nama' => 'required|string|max:100',
             'no_telepon' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s]+$/'],
-            'alamat' => 'nullable|string|max:500',
         ], [
             'nama.required' => 'Nama pelanggan wajib diisi.',
             'no_telepon.regex' => 'Nomor telepon hanya boleh berisi angka, spasi, + dan -.',

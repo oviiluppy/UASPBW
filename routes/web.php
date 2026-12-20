@@ -29,6 +29,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/promosi', [PromosiController::class, 'index'])->name('promosi.index');
     Route::post('/promosi', [PromosiController::class, 'store'])->name('promosi.store');
 
+    // Laporan: pemilik melihat semua (transaksi + persediaan), pemasaran hanya penjualan miliknya.
+    Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
+
     // Khusus pemilik
     Route::middleware('role:pemilik')->group(function () {
         Route::get('/persediaan', [PersediaanController::class, 'index'])->name('persediaan.index');
@@ -37,7 +40,5 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/harga', [HargaController::class, 'index'])->name('harga.index');
         Route::post('/harga', [HargaController::class, 'store'])->name('harga.store');
-
-        Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
     });
 });

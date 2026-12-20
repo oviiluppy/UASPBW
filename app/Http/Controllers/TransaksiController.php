@@ -60,7 +60,7 @@ class TransaksiController extends Controller
     {
         $data = $request->validate([
             'tanggal' => 'required|date|before_or_equal:today',
-            'pelanggan_nama' => 'nullable|string|max:100',
+            'pelanggan_nama' => 'required|string|max:100',
             'jumlah_kg' => 'required|numeric|min:0.01|max:99999',
         ], $this->pesan());
 
@@ -117,7 +117,7 @@ class TransaksiController extends Controller
         $this->izinkan($request, $transaksi);
 
         $data = $request->validate([
-            'pelanggan_nama' => 'nullable|string|max:100',
+            'pelanggan_nama' => 'required|string|max:100',
             'jumlah_kg' => 'required|numeric|min:0.01|max:99999',
         ], $this->pesan());
 
@@ -203,6 +203,7 @@ class TransaksiController extends Controller
         return [
             'tanggal.required' => 'Tanggal wajib diisi.',
             'tanggal.before_or_equal' => 'Tanggal tidak boleh lebih dari hari ini.',
+            'pelanggan_nama.required' => 'Nama pelanggan wajib diisi. Ketik nama baru atau pilih dari daftar.',
             'jumlah_kg.required' => 'Jumlah (kg) wajib diisi.',
             'jumlah_kg.numeric' => 'Jumlah harus berupa angka.',
             'jumlah_kg.min' => 'Jumlah minimal 0,01 kg.',

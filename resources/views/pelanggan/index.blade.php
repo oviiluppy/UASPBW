@@ -21,11 +21,6 @@
                 <input id="telp" type="text" name="no_telepon" value="{{ old('no_telepon', $edit->no_telepon ?? '') }}" maxlength="20" inputmode="tel" placeholder="Contoh: 0812-0000-0001">
                 @error('no_telepon')<div class="err-t">{{ $message }}</div>@enderror
             </div>
-            <div class="f">
-                <label for="alamat">Alamat</label>
-                <input id="alamat" type="text" name="alamat" value="{{ old('alamat', $edit->alamat ?? '') }}" maxlength="500" placeholder="Contoh: Subang Kota">
-                @error('alamat')<div class="err-t">{{ $message }}</div>@enderror
-            </div>
             <button type="submit" class="btn full">Simpan pelanggan</button>
             @if ($edit)
                 <a href="{{ route('pelanggan.index') }}" class="btn ghost full" style="margin-top:10px">Batal</a>
@@ -47,13 +42,12 @@
             {{-- Tabel (desktop) --}}
             <div class="tw only-d">
                 <table>
-                    <thead><tr><th>Nama</th><th>No. telepon</th><th>Alamat</th><th>Aksi</th></tr></thead>
+                    <thead><tr><th>Nama</th><th>No. telepon</th><th>Aksi</th></tr></thead>
                     <tbody>
                     @forelse ($pelanggan as $p)
                         <tr>
                             <td>@include('partials.nama', ['nama' => $p->nama])</td>
                             <td>{{ $p->no_telepon ?: '-' }}</td>
-                            <td>{{ $p->alamat ?: '-' }}</td>
                             <td class="aksi">
                                 <a href="{{ route('pelanggan.index', ['ubah' => $p->id]) }}#form">Ubah</a><i>·</i>
                                 <form method="post" action="{{ route('pelanggan.destroy', $p) }}" onsubmit="return confirm({{ \Illuminate\Support\Js::from('Hapus pelanggan ' . $p->nama . '?') }})">
@@ -63,7 +57,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="empty">Belum ada pelanggan.</td></tr>
+                        <tr><td colspan="3" class="empty">Belum ada pelanggan.</td></tr>
                     @endforelse
                     </tbody>
                 </table>
@@ -74,7 +68,7 @@
                 @forelse ($pelanggan as $p)
                     <div class="pel">
                         <b>{{ $p->nama }}</b>
-                        <small>{{ $p->no_telepon ?: '-' }} · {{ $p->alamat ?: '-' }}</small>
+                        <small>{{ $p->no_telepon ?: '-' }}</small>
                         <div class="aksi">
                             <a href="{{ route('pelanggan.index', ['ubah' => $p->id]) }}#form">Ubah</a>
                             <form method="post" action="{{ route('pelanggan.destroy', $p) }}" onsubmit="return confirm({{ \Illuminate\Support\Js::from('Hapus pelanggan ' . $p->nama . '?') }})">

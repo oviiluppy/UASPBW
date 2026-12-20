@@ -25,7 +25,7 @@
             </div>
             <div class="f">
                 <label for="pelanggan">Pelanggan</label>
-                <input id="pelanggan" type="text" name="pelanggan_nama" list="daftar-pelanggan" value="{{ old('pelanggan_nama', $edit->pelanggan->nama ?? '') }}" maxlength="100" placeholder="Ketik atau pilih nama pelanggan" autocomplete="off">
+                <input id="pelanggan" type="text" name="pelanggan_nama" list="daftar-pelanggan" value="{{ old('pelanggan_nama', $edit->pelanggan->nama ?? '') }}" maxlength="100" placeholder="Ketik atau pilih nama pelanggan" required autocomplete="off">
                 <datalist id="daftar-pelanggan">
                     @foreach ($pelanggan as $p)
                         <option value="{{ $p->nama }}"></option>

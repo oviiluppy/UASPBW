@@ -173,7 +173,7 @@ tbody tr:last-child td{border-bottom:0}
 .login .box .sub{margin:0 0 22px;color:var(--mut);font-size:18px}
 
 /* ---------- Layar kecil (ponsel) ---------- */
-@media (max-width:900px){
+@media screen and (max-width:900px){
   .side{display:none}
   .app{display:block}
   .mtop{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid var(--ln);padding:14px 18px}
@@ -256,11 +256,11 @@ tbody tr:last-child td{border-bottom:0}
 .pel b{display:block;font-size:18px;font-weight:700}
 .pel small{display:block;color:var(--mut);font-size:15px;margin:2px 0 10px}
 .pel .aksi{display:flex;gap:18px}
-@media (max-width:900px){
+@media screen and (max-width:900px){
   .form-pel{display:none}
   .form-pel.open{display:block}
 }
-@media (max-width:900px){
+@media screen and (max-width:900px){
   .btn.only-m{display:flex}
 }
 .hint{display:block;color:var(--mut);font-size:13px;margin-top:5px}
@@ -268,3 +268,15 @@ tbody tr:last-child td{border-bottom:0}
 /* ---------- Teks promosi ---------- */
 .rp+.rp{margin-top:26px;padding-top:22px;border-top:1px solid #eef2f7}
 .rp .meta{margin-bottom:12px}
+
+/* ---------- Laporan & cetak ---------- */
+.card.mb{margin-bottom:24px}
+.print-only{display:none}
+.sum span{white-space:nowrap}
+@media print{
+  .print-only{display:block}
+  .top{display:none}
+  .tw{overflow:visible}
+  th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .badge{border:1px solid #999}
+}
