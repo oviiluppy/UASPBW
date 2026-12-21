@@ -53,6 +53,14 @@ class PelangganController extends Controller
     public function destroy(Pelanggan $pelanggan)
     {
         $nama = $pelanggan->nama;
+
+        // Pelanggan yang sudah punya transaksi tidak dihapus, supaya riwayat dan laporan tetap lengkap.
+        if ($pelanggan->transaksi()->exists()) {
+            return redirect()->route('pelanggan.index')->withErrors([
+                'pesan' => 'Pelanggan ' . $nama . ' tidak bisa dihapus karena sudah memiliki transaksi.',
+            ]);
+        }
+
         $pelanggan->delete();
 
         return redirect()->route('pelanggan.index')->with('ok', 'Pelanggan ' . $nama . ' dihapus.');
