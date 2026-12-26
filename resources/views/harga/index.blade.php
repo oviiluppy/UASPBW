@@ -20,11 +20,12 @@
     {{-- Form ubah harga --}}
     <div class="card">
         <h2>Ubah harga jual</h2>
-        <form method="post" action="{{ route('harga.store') }}">
+        <form id="formHarga" method="post" action="{{ route('harga.store') }}" data-harga="{{ (int) ($berlaku->harga_per_kg ?? 0) }}">
             @csrf
             <div class="f">
                 <label for="harga">Harga baru (Rp / kg)</label>
-                <input id="harga" type="number" name="harga_per_kg" value="{{ old('harga_per_kg') }}" min="1" step="1" inputmode="numeric" placeholder="{{ $berlaku ? 'Sekarang ' . (int) $berlaku->harga_per_kg : 'Contoh: 25000' }}" required>
+                <input id="harga" type="text" name="harga_per_kg" value="{{ old('harga_per_kg') }}" inputmode="numeric" autocomplete="off" placeholder="{{ $berlaku ? 'Sekarang ' . number_format($berlaku->harga_per_kg, 0, ',', '.') : 'Contoh: 25.000' }}" required>
+                <small id="info"></small>
                 @error('harga_per_kg')<div class="err-t">{{ $message }}</div>@enderror
             </div>
             <div class="f">
@@ -86,4 +87,31 @@
         {{ $riwayat->links() }}
     </div>
 </div>
+<script>
+(() => {
+    const form = document.getElementById('formHarga');
+    const now = Number(form.dataset.harga);
+    const input = document.getElementById('harga');
+    const info = document.getElementById('info');
+    const angka = () => Number(input.value.replace(/\D/g, ''));
+
+    function cek() {
+        const n = angka();
+        input.value = n ? n.toLocaleString('id-ID') : '';
+        info.textContent = n ? `Rp ${input.value} / kg` : '';
+        if (n && now) {
+            const persen = (n - now) / now * 100;
+            info.textContent += ` (${persen > 0 ? '+' : ''}${persen.toFixed(1)}% dari harga sekarang)`;
+        }
+    }
+    input.addEventListener('input', cek);
+    cek();
+
+    form.addEventListener('submit', e => {
+        const n = angka();
+        if (now && Math.abs(n - now) / now > 0.2 &&
+            !confirm(`Harga berubah jadi Rp ${input.value} / kg. Yakin?`)) e.preventDefault();
+    });
+})();
+</script>
 @endsection

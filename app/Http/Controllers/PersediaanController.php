@@ -21,7 +21,7 @@ class PersediaanController extends Controller
         return view('persediaan.index', [
             'stok' => StokTelur::saldo(),
             'riwayat' => StokTelur::with('transaksi.pelanggan')
-                ->orderByDesc('tanggal')->orderByDesc('id')->paginate(10),
+                ->orderByDesc('tanggal')->orderByDesc('id')->get(),
             'stokAkhir' => $stokAkhir,
         ]);
     }
@@ -30,12 +30,12 @@ class PersediaanController extends Controller
     public function store(Request $request)
     {
         $data = $request->validateWithBag('masuk', [
-            'tanggal' => 'required|date|before_or_equal:today',
+            'tanggal' => 'required|date|after_or_equal:today',
             'jumlah_kg' => 'required|numeric|min:0.01|max:99999',
             'keterangan' => 'nullable|string|max:255',
         ], [
             'tanggal.required' => 'Tanggal wajib diisi.',
-            'tanggal.before_or_equal' => 'Tanggal tidak boleh lebih dari hari ini.',
+            'tanggal.after_or_equal' => 'Tanggal tidak boleh sebelum hari ini.',
             'jumlah_kg.required' => 'Jumlah (kg) wajib diisi.',
             'jumlah_kg.numeric' => 'Jumlah harus berupa angka.',
             'jumlah_kg.min' => 'Jumlah minimal 0,01 kg.',
@@ -56,19 +56,19 @@ class PersediaanController extends Controller
     public function kurangi(Request $request)
     {
         $data = $request->validateWithBag('kurangi', [
-            'tanggal' => 'required|date|before_or_equal:today',
+            'tanggal' => 'required|date|after_or_equal:today',
             'jumlah_kg' => 'required|numeric|min:0.01|max:99999',
             'keterangan' => 'required|string|max:255',
         ], [
             'tanggal.required' => 'Tanggal wajib diisi.',
-            'tanggal.before_or_equal' => 'Tanggal tidak boleh lebih dari hari ini.',
+            'tanggal.after_or_equal' => 'Tanggal tidak boleh sebelum hari ini.',
             'jumlah_kg.required' => 'Jumlah (kg) wajib diisi.',
             'jumlah_kg.numeric' => 'Jumlah harus berupa angka.',
             'jumlah_kg.min' => 'Jumlah minimal 0,01 kg.',
             'keterangan.required' => 'Alasan wajib diisi, misalnya telur pecah.',
         ]);
 
-        $saldo = StokTelur::saldo();
+        $saldo = StokTelur::saldo($data['tanggal']);
         if ($saldo < (float) $data['jumlah_kg']) {
             return back()->withInput()->withErrors([
                 'pesan' => 'Stok tidak cukup. Stok tersedia: ' . Fmt::kg($saldo) . '.',
