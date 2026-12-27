@@ -34,6 +34,25 @@
     <img src="{{ asset('images/ayam.svg') }}" alt="">
 </div>
 
+@if ($stokMenipis)
+    <div class="stock-warning{{ $stok <= 0 ? ' is-empty' : '' }}" role="status" aria-live="polite">
+        <span class="stock-warning-icon" aria-hidden="true">{{ $stok <= 0 ? '!' : '⚠' }}</span>
+        <div class="stock-warning-copy">
+            <strong>{{ $stok <= 0 ? 'Stok habis' : 'Stok menipis' }}</strong>
+            <p>
+                @if ($stok <= 0)
+                    Stok saat ini 0 kg. {{ $pemilik ? 'Catat telur masuk sebelum mencatat penjualan.' : 'Silakan hubungi pemilik usaha.' }}
+                @else
+                    Tersisa {{ Fmt::kg($stok) }}. Batas minimum {{ Fmt::kg($batasMinimumStok) }}.
+                @endif
+            </p>
+        </div>
+        @if ($pemilik)
+            <a class="btn sm" href="{{ route('persediaan.index') }}">Catat telur masuk</a>
+        @endif
+    </div>
+@endif
+
 {{-- Kartu ringkasan --}}
 <div class="stats">
     <div class="card stat">
@@ -61,15 +80,33 @@
 
 @if ($pemilik)
 <div class="cols dash">
-    <div class="card">
-        <h2>Penjualan 7 hari terakhir</h2>
+    <div class="card sales-chart-card">
+        <div class="sales-chart-heading">
+            <div>
+                <h2>Penjualan 7 hari terakhir</h2>
+                <p>Tren transaksi mingguan ({{ $grafik->first()['label'] }} – {{ $grafik->last()['label'] }})</p>
+            </div>
+            <span class="sales-chart-today">{{ $grafik->last()['label'] }}: {{ Fmt::kg($grafik->last()['jumlahKg']) }}</span>
+        </div>
         <div class="chart">
-            @foreach ($grafik as $g)
-                @php $tinggi = max(6, round($g['total'] / $maks * 170)); @endphp
-                <div title="{{ Fmt::rp($g['total']) }}">
-                    <i @class(['now' => $g['hariIni']]) @style(['height: ' . $tinggi . 'px'])></i>
-                    <span>{{ $g['label'] }}</span>
-                </div>
+            @foreach ($grafik as $i => $g)
+                @php $tinggi = max(6, round($g['jumlahKg'] / $maks * 150)); @endphp
+                <button
+                    class="chart-day{{ $g['hariIni'] ? ' now' : '' }}"
+                    type="button"
+                    aria-label="{{ $g['label'] }}: {{ Fmt::kg($g['jumlahKg']) }}, total penjualan {{ Fmt::rp($g['total']) }}"
+                    aria-describedby="chart-detail-{{ $i }}"
+                    aria-expanded="false"
+                >
+                    <span class="chart-amount">{{ Fmt::kg($g['jumlahKg']) }}</span>
+                    <i @style(['height: ' . $tinggi . 'px'])></i>
+                    <span class="chart-label">{{ $g['label'] }}</span>
+                    <span class="chart-tooltip" id="chart-detail-{{ $i }}" role="tooltip">
+                        <b>{{ $g['label'] }}</b>
+                        <span>Total penjualan <strong>{{ Fmt::rp($g['total']) }}</strong></span>
+                        <span>Jumlah <strong>{{ Fmt::kg($g['jumlahKg']) }}</strong></span>
+                    </span>
+                </button>
             @endforeach
         </div>
     </div>
@@ -86,3 +123,44 @@
 </div>
 @endif
 @endsection
+
+@if ($pemilik)
+<script>
+(function () {
+    var chart = document.querySelector('.sales-chart-card');
+    if (!chart) return;
+
+    chart.addEventListener('click', function (event) {
+        var day = event.target.closest('.chart-day');
+        chart.querySelectorAll('.chart-day.is-open').forEach(function (item) {
+            if (item !== day) {
+                item.classList.remove('is-open');
+                item.setAttribute('aria-expanded', 'false');
+            }
+        });
+        if (day) {
+            var open = day.classList.toggle('is-open');
+            day.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+    });
+
+    document.addEventListener('click', function (event) {
+        if (!chart.contains(event.target)) {
+            chart.querySelectorAll('.chart-day.is-open').forEach(function (day) {
+                day.classList.remove('is-open');
+                day.setAttribute('aria-expanded', 'false');
+            });
+        }
+    });
+
+    chart.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            chart.querySelectorAll('.chart-day.is-open').forEach(function (day) {
+                day.classList.remove('is-open');
+                day.setAttribute('aria-expanded', 'false');
+            });
+        }
+    });
+})();
+</script>
+@endif

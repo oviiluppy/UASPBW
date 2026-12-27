@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\StokTelur;
 use App\Models\TransaksiPenjualan;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -13,26 +14,42 @@ class LaporanController extends Controller
     {
         $user = $request->user();
 
-        $request->validate([
+        $rules = [
             'jenis' => 'nullable|in:transaksi,persediaan',
             'dari' => 'nullable|date',
             'sampai' => 'nullable|date|after_or_equal:dari',
-        ], [
+            'orientasi' => 'nullable|in:potret,lanskap',
+        ];
+        if ($user->isPemilik()) {
+            $rules['pengguna'] = 'nullable|integer|exists:users,id';
+        }
+
+        $request->validate($rules, [
             'dari.date' => 'Tanggal awal tidak valid.',
             'sampai.date' => 'Tanggal akhir tidak valid.',
             'sampai.after_or_equal' => 'Tanggal akhir tidak boleh sebelum tanggal awal.',
+            'pengguna.exists' => 'Pengguna yang dipilih tidak ditemukan.',
+            'orientasi.in' => 'Pilih orientasi kertas yang valid.',
         ]);
 
         // Pemasaran hanya punya laporan penjualan miliknya sendiri.
         $jenis = $user->isPemilik() ? ($request->input('jenis') ?: 'transaksi') : 'transaksi';
         $dari = Carbon::parse($request->input('dari') ?: now()->startOfMonth())->toDateString();
         $sampai = Carbon::parse($request->input('sampai') ?: now())->toDateString();
+        $penggunaTerpilih = $user->isPemilik() && $jenis === 'transaksi'
+            ? $request->input('pengguna')
+            : null;
 
         $data = [
             'jenis' => $jenis,
             'dari' => $dari,
             'sampai' => $sampai,
+            'orientasiCetak' => $request->input('orientasi', 'potret'),
             'stokSaatIni' => StokTelur::saldo(),
+            'penggunaTerpilih' => $penggunaTerpilih,
+            'daftarPengguna' => $user->isPemilik() && $jenis === 'transaksi'
+                ? User::orderBy('name')->get(['id', 'name', 'role'])
+                : collect(),
         ];
 
         if ($jenis === 'persediaan') {
@@ -55,8 +72,12 @@ class LaporanController extends Controller
                 'totalKeluar' => (float) $baris->where('jenis', 'keluar')->sum('jumlah_kg'),
             ];
         } else {
-            $baris = TransaksiPenjualan::milikUser($user)->with('pelanggan')
-                ->whereBetween('tanggal', [$dari, $sampai])
+            $query = TransaksiPenjualan::milikUser($user)->with(['pelanggan', 'user'])
+                ->whereBetween('tanggal', [$dari, $sampai]);
+            if ($penggunaTerpilih) {
+                $query->where('user_id', $penggunaTerpilih);
+            }
+            $baris = $query
                 ->orderByDesc('tanggal')->orderByDesc('id')->get();
 
             $data += [

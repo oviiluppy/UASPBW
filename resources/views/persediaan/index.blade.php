@@ -7,21 +7,19 @@
 @php
     use App\Support\Fmt;
 
-    // Dua form memakai nama kolom yang sama, jadi isian lama (old) hanya dipakai di form yang dikirim.
+    // Dua form memakai nama kolom yang sama, jadi isian lama hanya dipakai di form yang dikirim.
     $formDikirim = old('_form');
     $nilai = fn ($kolom, $form, $bawaan = null) => $formDikirim === $form ? old($kolom, $bawaan) : $bawaan;
     $hariIni = now()->toDateString();
 @endphp
 
-{{-- Ringkasan stok (ponsel) --}}
 <div class="card stok-m only-m">
     <small>Stok saat ini</small>
     <b>{{ Fmt::kg($stok) }}</b>
 </div>
 
-<div class="cols">
-    <div class="stack">
-
+<div class="inventory-layout">
+    <div class="inventory-forms">
         {{-- Catat telur masuk --}}
         <div class="card">
             <h2>Catat telur masuk</h2>
@@ -30,7 +28,7 @@
                 <input type="hidden" name="_form" value="masuk">
                 <div class="f">
                     <label for="m_tanggal">Tanggal</label>
-                    <input id="m_tanggal" type="date" name="tanggal" value="{{ $nilai('tanggal', 'masuk', $hariIni) }}" max="{{ $hariIni }}" required>
+                    <input id="m_tanggal" type="date" name="tanggal" value="{{ $nilai('tanggal', 'masuk', $hariIni) }}" min="{{ $hariIni }}" required>
                     @if ($pesan = $errors->masuk->first('tanggal'))<div class="err-t">{{ $pesan }}</div>@endif
                 </div>
                 <div class="f">
@@ -48,14 +46,14 @@
         </div>
 
         {{-- Kurangi stok --}}
-        <div class="card">
+        <div class="card inventory-reduce">
             <h2>Kurangi stok</h2>
             <form method="post" action="{{ route('persediaan.kurangi') }}">
                 @csrf
                 <input type="hidden" name="_form" value="kurangi">
                 <div class="f">
                     <label for="k_tanggal">Tanggal</label>
-                    <input id="k_tanggal" type="date" name="tanggal" value="{{ $nilai('tanggal', 'kurangi', $hariIni) }}" max="{{ $hariIni }}" required>
+                    <input id="k_tanggal" type="date" name="tanggal" value="{{ $nilai('tanggal', 'kurangi', $hariIni) }}" min="{{ $hariIni }}" required>
                     @if ($pesan = $errors->kurangi->first('tanggal'))<div class="err-t">{{ $pesan }}</div>@endif
                 </div>
                 <div class="f">
@@ -74,10 +72,10 @@
     </div>
 
     {{-- Riwayat pergerakan stok --}}
-    <div class="card">
+    <div class="card inventory-history" data-paginasi-kontainer>
         <h2>Riwayat pergerakan stok</h2>
+        @include('partials.paginasi-klien')
 
-        {{-- Tabel (desktop) --}}
         <div class="tw only-d">
             <table>
                 <thead>
@@ -87,10 +85,10 @@
                 @forelse ($riwayat as $r)
                     @php
                         $ket = $r->transaksi
-                            ? 'Penjualan ' . ($r->transaksi->pelanggan->nama ?? 'Umum')
+                            ? 'Penjualan ' . ($r->transaksi->pelanggan->nama ?? 'Pelanggan Umum')
                             : $r->keterangan;
                     @endphp
-                    <tr>
+                    <tr class="page-row">
                         <td>{{ Fmt::tglPendek($r->tanggal) }}</td>
                         <td><span class="badge {{ $r->jenis }}">{{ $r->jenis === 'masuk' ? 'Masuk' : 'Keluar' }}</span></td>
                         <td>{{ Fmt::angka($r->jumlah_kg) }}</td>
@@ -104,15 +102,14 @@
             </table>
         </div>
 
-        {{-- Daftar (ponsel) --}}
         <div class="only-m">
             @forelse ($riwayat as $r)
                 @php
                     $ket = $r->transaksi
-                        ? 'Penjualan ' . ($r->transaksi->pelanggan->nama ?? 'Umum')
+                        ? 'Penjualan ' . ($r->transaksi->pelanggan->nama ?? 'Pelanggan Umum')
                         : $r->keterangan;
                 @endphp
-                <div class="li">
+                <div class="li page-row">
                     <div>
                         <b>{{ $ket }}</b>
                         <small>{{ Fmt::tgl($r->tanggal) }} · stok akhir {{ Fmt::angka($stokAkhir[$r->id] ?? 0) }} kg</small>
@@ -126,8 +123,6 @@
                 <div class="empty">Belum ada pergerakan stok.</div>
             @endforelse
         </div>
-
-        {{ $riwayat->links() }}
     </div>
 </div>
 @endsection

@@ -10,9 +10,12 @@ use App\Support\Fmt;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class TransaksiController extends Controller
 {
+    public const PELANGGAN_UMUM = 'Pelanggan Umum (tanpa nama)';
+
     /**
      * Satu halaman untuk form + riwayat (sama seperti Pelanggan).
      * ?ubah=ID => form terisi transaksi itu
@@ -32,10 +35,10 @@ class TransaksiController extends Controller
 
         return view('transaksi.index', [
             'transaksi' => TransaksiPenjualan::milikUser($request->user())
-                ->with('pelanggan')
+                ->with(['pelanggan', 'diubahOleh'])
                 ->orderByDesc('tanggal')->orderByDesc('id')
-                ->paginate(10),
-            'pelanggan' => Pelanggan::orderBy('nama')->get(),
+                ->get(),
+            'pelanggan' => Pelanggan::aktif()->orderBy('nama')->get(),
             'edit' => $edit,
             'hargaJs' => $hargaJs,
         ]);
@@ -59,7 +62,7 @@ class TransaksiController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'tanggal' => 'required|date|before_or_equal:today',
+            'tanggal' => 'required|date|after_or_equal:today',
             'pelanggan_nama' => 'required|string|max:100',
             'jumlah_kg' => 'required|numeric|min:0.01|max:99999',
         ], $this->pesan());
@@ -69,16 +72,16 @@ class TransaksiController extends Controller
             return back()->withInput()->withErrors(['pesan' => 'Belum ada harga telur yang berlaku pada tanggal itu. Atur harga dulu.']);
         }
 
-        $saldo = StokTelur::saldo();
+        $saldo = StokTelur::saldo($data['tanggal']);
         if ($saldo < (float) $data['jumlah_kg']) {
-            return back()->withInput()->withErrors(['pesan' => 'Stok tidak cukup. Stok tersedia: ' . Fmt::kg($saldo) . '.']);
+            return back()->withInput()->withErrors(['pesan' => 'Stok tidak cukup. Stok tersedia: '.Fmt::kg($saldo).'.']);
         }
 
         $tanggal = Carbon::parse($data['tanggal']);
 
         // Pelanggan baru dibuat di dalam transaksi database, jadi tidak tersimpan kalau ada langkah yang gagal.
         [$transaksi, $baru] = DB::transaction(function () use ($data, $harga, $tanggal, $request) {
-            [$pelangganId, $baru] = $this->pelangganDari($data['pelanggan_nama'] ?? null);
+            [$pelangganId, $baru] = $this->pelangganDari($data['pelanggan_nama'] ?? null, $request->user()->id);
             $kg = (float) $data['jumlah_kg'];
 
             $t = TransaksiPenjualan::create([
@@ -97,44 +100,50 @@ class TransaksiController extends Controller
                 'jenis' => 'keluar',
                 'jumlah_kg' => $kg,
                 'transaksi_id' => $t->id,
-                'keterangan' => 'Penjualan ' . $t->kode_transaksi,
+                'keterangan' => 'Penjualan '.$t->kode_transaksi,
             ]);
 
             return [$t, $baru];
         });
 
-        $pesan = 'Transaksi ' . $transaksi->kode_transaksi . ' tersimpan. Total ' . Fmt::rp($transaksi->total_harga) . '.';
+        $pesan = 'Transaksi '.$transaksi->kode_transaksi.' tersimpan. Total '.Fmt::rp($transaksi->total_harga).'.';
         if ($baru) {
-            $pesan .= ' Pelanggan baru "' . $transaksi->pelanggan->nama . '" ditambahkan.';
+            $pesan .= ' Pelanggan baru "'.$transaksi->pelanggan->nama.'" ditambahkan.';
         }
 
         return redirect()->route('transaksi.index')->with('ok', $pesan);
     }
 
-    /** Yang boleh diubah: pelanggan dan jumlah. Tanggal dan harga dikunci agar laporan tetap konsisten. */
+    /** Pegawai hanya boleh mengubah pelanggan; jumlah kg hanya dapat diubah pemilik. */
     public function update(Request $request, TransaksiPenjualan $transaksi)
     {
         $this->izinkan($request, $transaksi);
 
-        $data = $request->validate([
+        $aturan = [
             'pelanggan_nama' => 'required|string|max:100',
-            'jumlah_kg' => 'required|numeric|min:0.01|max:99999',
-        ], $this->pesan());
+        ];
+        if ($request->user()->isPemilik()) {
+            $aturan['jumlah_kg'] = 'required|numeric|min:0.01|max:99999';
+        }
+        $data = $request->validate($aturan, $this->pesan());
 
-        $kgBaru = (float) $data['jumlah_kg'];
-        $tersedia = StokTelur::saldo() + (float) $transaksi->jumlah_kg;
+        $kgBaru = $request->user()->isPemilik()
+            ? (float) $data['jumlah_kg']
+            : (float) $transaksi->jumlah_kg;
+        $tersedia = StokTelur::saldo($transaksi->tanggal->toDateString()) + (float) $transaksi->jumlah_kg;
 
         if ($kgBaru > $tersedia) {
-            return back()->withInput()->withErrors(['pesan' => 'Stok tidak cukup. Maksimal untuk transaksi ini: ' . Fmt::kg($tersedia) . '.']);
+            return back()->withInput()->withErrors(['pesan' => 'Stok tidak cukup. Maksimal untuk transaksi ini: '.Fmt::kg($tersedia).'.']);
         }
 
-        $baru = DB::transaction(function () use ($transaksi, $data, $kgBaru) {
-            [$pelangganId, $baru] = $this->pelangganDari($data['pelanggan_nama'] ?? null);
+        $baru = DB::transaction(function () use ($request, $transaksi, $data, $kgBaru) {
+            [$pelangganId, $baru] = $this->pelangganDari($data['pelanggan_nama'] ?? null, $request->user()->id);
 
             $transaksi->update([
                 'pelanggan_id' => $pelangganId,
                 'jumlah_kg' => $kgBaru,
                 'total_harga' => round($kgBaru * (float) $transaksi->harga_per_kg, 2),
+                'diubah_oleh_id' => $request->user()->id,
             ]);
 
             StokTelur::updateOrCreate(
@@ -143,16 +152,16 @@ class TransaksiController extends Controller
                     'tanggal' => $transaksi->tanggal,
                     'jenis' => 'keluar',
                     'jumlah_kg' => $kgBaru,
-                    'keterangan' => 'Penjualan ' . $transaksi->kode_transaksi,
+                    'keterangan' => 'Penjualan '.$transaksi->kode_transaksi,
                 ]
             );
 
             return $baru;
         });
 
-        $pesan = 'Transaksi ' . $transaksi->kode_transaksi . ' diperbarui.';
+        $pesan = 'Transaksi '.$transaksi->kode_transaksi.' diperbarui.';
         if ($baru) {
-            $pesan .= ' Pelanggan baru "' . $transaksi->fresh()->pelanggan->nama . '" ditambahkan.';
+            $pesan .= ' Pelanggan baru "'.$transaksi->fresh()->pelanggan->nama.'" ditambahkan.';
         }
 
         return redirect()->route('transaksi.index')->with('ok', $pesan);
@@ -163,19 +172,25 @@ class TransaksiController extends Controller
      * Kalau belum ada, dibuat baru hanya dengan nama. Nama kosong = penjualan umum.
      * Mengembalikan [id pelanggan atau null, apakah baru dibuat].
      */
-    private function pelangganDari(?string $nama): array
+    private function pelangganDari(?string $nama, int $userId): array
     {
         $nama = trim(preg_replace('/\s+/', ' ', (string) $nama));
-        if ($nama === '') {
+        if ($nama === '' || mb_strtolower($nama) === mb_strtolower(self::PELANGGAN_UMUM)) {
             return [null, false];
         }
 
         $ada = Pelanggan::whereRaw('LOWER(nama) = ?', [mb_strtolower($nama)])->orderBy('id')->first();
         if ($ada) {
+            if (! $ada->aktif) {
+                throw ValidationException::withMessages([
+                    'pelanggan_nama' => 'Pelanggan ini sudah diarsipkan. Minta pemilik mengaktifkannya kembali jika ingin digunakan.',
+                ]);
+            }
+
             return [$ada->id, false];
         }
 
-        return [Pelanggan::create(['nama' => $nama])->id, true];
+        return [Pelanggan::create(['nama' => $nama, 'user_id' => $userId])->id, true];
     }
 
     /** Pemilik boleh semua; pemasaran hanya transaksi miliknya. */
@@ -191,18 +206,18 @@ class TransaksiController extends Controller
     /** Format kode sama dengan seeder: TRX-20261218-0001 */
     private function buatKode(Carbon $tanggal): string
     {
-        $awal = 'TRX-' . $tanggal->format('Ymd') . '-';
-        $terakhir = TransaksiPenjualan::where('kode_transaksi', 'like', $awal . '%')->max('kode_transaksi');
+        $awal = 'TRX-'.$tanggal->format('Ymd').'-';
+        $terakhir = TransaksiPenjualan::where('kode_transaksi', 'like', $awal.'%')->max('kode_transaksi');
         $urut = $terakhir ? ((int) substr($terakhir, -4)) + 1 : 1;
 
-        return $awal . str_pad($urut, 4, '0', STR_PAD_LEFT);
+        return $awal.str_pad($urut, 4, '0', STR_PAD_LEFT);
     }
 
     private function pesan(): array
     {
         return [
             'tanggal.required' => 'Tanggal wajib diisi.',
-            'tanggal.before_or_equal' => 'Tanggal tidak boleh lebih dari hari ini.',
+            'tanggal.after_or_equal' => 'Tanggal tidak boleh sebelum hari ini.',
             'pelanggan_nama.required' => 'Nama pelanggan wajib diisi. Ketik nama baru atau pilih dari daftar.',
             'jumlah_kg.required' => 'Jumlah (kg) wajib diisi.',
             'jumlah_kg.numeric' => 'Jumlah harus berupa angka.',

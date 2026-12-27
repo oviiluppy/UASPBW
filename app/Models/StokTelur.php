@@ -16,10 +16,12 @@ class StokTelur extends Model
         return $this->belongsTo(TransaksiPenjualan::class, 'transaksi_id');
     }
 
-    /** Stok saat ini = total masuk dikurangi total keluar. */
-    public static function saldo(): float
+    /** Saldo stok sampai tanggal yang diminta (hari ini secara default). */
+    public static function saldo(?string $hingga = null): float
     {
-        return (float) static::where('jenis', 'masuk')->sum('jumlah_kg')
-             - (float) static::where('jenis', 'keluar')->sum('jumlah_kg');
+        $hingga = $hingga ?: now()->toDateString();
+
+        return (float) static::where('jenis', 'masuk')->whereDate('tanggal', '<=', $hingga)->sum('jumlah_kg')
+             - (float) static::where('jenis', 'keluar')->whereDate('tanggal', '<=', $hingga)->sum('jumlah_kg');
     }
 }

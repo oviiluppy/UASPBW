@@ -7,7 +7,7 @@
         @forelse ($terbaru as $t)
             <tr>
                 <td>{{ Fmt::tglPendek($t->tanggal) }}</td>
-                <td>@include('partials.nama', ['nama' => $t->pelanggan->nama ?? 'Umum'])</td>
+                <td>@include('partials.nama', ['nama' => $t->pelanggan->nama ?? 'Pelanggan Umum'])</td>
                 <td>{{ Fmt::angka($t->jumlah_kg) }}</td>
                 <td>{{ Fmt::rp($t->total_harga) }}</td>
             </tr>
@@ -23,7 +23,7 @@
     @forelse ($terbaru as $t)
         <div class="li">
             <div>
-                <b>{{ $t->pelanggan->nama ?? 'Umum' }}</b>
+                <b>{{ $t->pelanggan->nama ?? 'Pelanggan Umum' }}</b>
                 <small>{{ Fmt::tgl($t->tanggal) }} · {{ Fmt::angka($t->jumlah_kg) }} kg</small>
             </div>
             <strong>{{ Fmt::rp($t->total_harga) }}</strong>
