@@ -175,6 +175,19 @@ tbody tr:last-child td{border-bottom:0}
 
 /* Teks promosi */
 .promo{background:#fff;border:1px dashed #93c5fd;border-radius:14px;padding:18px 20px;font-size:16px;line-height:1.7;margin-bottom:18px;white-space:pre-line}
+.egg-icon{display:inline-block;width:18px;height:24px;margin-right:8px;vertical-align:-5px;border:1px solid #d89b12;border-radius:52% 52% 48% 48% / 58% 58% 42% 42%;background:radial-gradient(ellipse at 50% 55%,#fff5b0 0 18%,#facc15 19% 68%,#eab308 69% 100%);box-shadow:0 2px 5px rgba(180,83,9,.16)}
+.story-preview-wrap{margin-top:20px;padding-top:18px;border-top:1px solid var(--ln)}
+.story-preview-wrap h3{margin:0 0 12px}
+.story-preview{width:min(270px,100%);aspect-ratio:9/16;margin:0 auto 16px;padding:26px 18px;box-sizing:border-box;text-align:center;border:1px solid #fde68a;border-radius:18px;background:linear-gradient(150deg,#fff 0 68%,#fef3c7 68% 100%);box-shadow:0 14px 28px rgba(120,53,15,.12)}
+.story-brand{font-size:18px;font-weight:800;color:#713f12}
+.story-egg{width:88px;height:116px;margin:48px auto 34px;border:2px solid #ca8a04;border-radius:52% 52% 48% 48%/58% 58% 42% 42%;background:radial-gradient(ellipse at 38% 28%,#fff7ad 0 12%,#fde047 13% 60%,#eab308 61% 100%);box-shadow:0 12px 20px rgba(161,98,7,.16)}
+.story-stock,.story-price{display:flex;flex-direction:column;align-items:center}
+.story-stock{margin-bottom:18px}.story-stock small,.story-price small{color:#92400e;font-weight:700}.story-stock strong{font-size:28px;color:#713f12}.story-price{width:100%;padding:12px 8px;border-radius:14px;background:#facc15;color:#713f12}.story-price strong{font-size:18px}.story-fresh{margin-top:18px;font-size:11px;font-weight:700;color:#166534}
+.story-photo-form{display:grid;gap:8px;margin:0 0 16px;padding:12px;border:1px solid var(--ln);border-radius:12px}.story-photo-form label{font-weight:700}.story-photo-form input{padding:8px}.story-photo-actions{display:flex;flex-wrap:wrap;gap:8px}.story-photo-actions .btn{margin:0}.story-photo-delete{margin:-8px 0 16px}.story-photo{width:164px;height:164px;display:block;object-fit:cover;margin:24px auto 20px;border:3px solid #fff;border-radius:20px;box-shadow:0 10px 24px rgba(120,53,15,.18)}
+.wa-recipient{display:grid;gap:8px;margin:14px 0}.wa-recipient>label{font-size:13px;font-weight:700}.wa-recipient input[type="tel"]{width:100%;height:40px}.wa-pelanggan-list{display:grid;gap:8px;margin-bottom:4px}.wa-pelanggan-item{display:flex!important;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;cursor:pointer}.wa-pilih-semua{background:rgba(37,99,235,.05);border-color:rgba(37,99,235,.35)}.wa-pelanggan-item input{width:17px;height:17px;accent-color:#2563eb}.wa-pelanggan-item span{display:flex;justify-content:space-between;align-items:center;width:100%;gap:10px}.wa-pelanggan-item small{color:var(--mut)}.wa-next-list{display:grid;gap:6px;margin-top:10px}.wa-next-list a{display:block;padding:9px 12px;border:1px solid var(--ln);border-radius:10px;color:#2563eb;text-decoration:none}.wa-button{background:#16a34a;border-color:#16a34a}.wa-button:hover{background:#15803d;border-color:#15803d}.story-actions{display:flex;gap:8px;flex-wrap:wrap}.story-actions .btn{flex:1 1 145px}.wa-hint{display:block;margin-top:8px}
+.promotion-history-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.promotion-history-actions form{margin:0}.promotion-history-actions .btn{margin:0}
+.promotion-delete-button{display:inline-grid;width:32px;height:32px;flex-shrink:0;place-items:center;padding:0;border:1px solid #f5bfc4;border-radius:9px;background:#fff;color:#c62838;cursor:pointer}.promotion-delete-button:hover{border-color:#eaa1a8;background:#fff5f5;color:#a51928}.promotion-delete-button svg{width:16px;height:16px}
+html[data-theme="dark"] .promotion-delete-button{border-color:rgba(248,113,113,.35);background:rgba(127,29,29,.18);color:#fca5a5}
 .meta{color:var(--mut);font-size:14px;margin-bottom:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
 /* Laporan */
@@ -184,6 +197,9 @@ tbody tr:last-child td{border-bottom:0}
 .sum{margin-top:18px;display:flex;gap:28px;flex-wrap:wrap;font-size:15px}
 .head-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
 .head-row h2{margin:0}
+.transaction-date-filter{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.transaction-date-filter .f{margin:0;min-width:150px}
+.transaction-date-filter .btn{margin:0;min-height:40px}
 
 /* Paginasi */
 .pager{margin-top:16px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:14px}
@@ -246,6 +262,10 @@ tbody tr:last-child td{border-bottom:0}
   .only-m{display:block}.only-d{display:none!important}
   .filter .f{min-width:100%}
   .filter .btn{width:100%}
+  .transaction-date-filter{width:100%}
+  .transaction-date-filter .f{width:100%;min-width:0}
+  .transaction-date-filter .f input{width:100%}
+  .transaction-date-filter .btn{flex:1}
 
   .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-top:1px solid var(--ln);padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px))}
   .bnav a,.bnav button{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;font:inherit;font-size:12px;font-weight:500;color:var(--mut);text-decoration:none;cursor:pointer;padding:4px 0;white-space:nowrap}
@@ -416,9 +436,16 @@ tbody tr:last-child td{border-bottom:0}
 .pegawai-identitas b,.pegawai-identitas small{display:block}
 .pegawai-identitas b{font-size:14px}
 .pegawai-identitas small{margin-top:2px;color:var(--mut);font-size:11px}
+.pegawai-status{display:inline-flex;align-items:center;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.pegawai-status.is-active{background:#dcfce7;color:#166534}
+.pegawai-status.is-archived{background:#f1f5f9;color:#475569}
 .pegawai-avatar{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid #9de2d1;border-radius:50%;background:#d9f6ef;color:#07866b;font-size:12px;font-weight:700}
 .pegawai-actions{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
 .pegawai-actions form{margin:0}
+.pegawai-status-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.pegawai-status-filter label{margin:0;color:var(--mut);font-size:13px;font-weight:600;white-space:nowrap}
+.pegawai-status-filter select{width:auto;min-width:145px;height:40px;padding:0 36px 0 12px;border-radius:10px;font-size:14px}
+.pegawai-status-filter .muted-note{margin:0}
 .btn.danger-outline{border-color:#f5bfc4;background:#fff;color:#c62838}
 .btn.danger-outline:hover{border-color:#eaa1a8;background:#fff5f5;color:#a51928}
 .app-modal{width:min(440px,calc(100% - 32px));max-width:none;max-height:calc(100% - 32px);overflow-y:auto;padding:22px;border:1px solid rgba(255,255,255,.8);border-radius:16px;background:#fff;color:var(--ink);box-shadow:0 24px 70px rgba(15,23,42,.25)}
@@ -683,7 +710,8 @@ html[data-theme="dark"] .btn.danger-outline{background:rgba(127,29,29,.18);color
   .inventory-forms{grid-template-columns:minmax(0,1fr);gap:18px}
   .pegawai-panel .head-row{align-items:flex-start;flex-direction:column}
   .pegawai-actions{justify-content:flex-start;flex-wrap:wrap}
-  .pegawai-table{min-width:760px}
+  .pegawai-status-filter{align-items:flex-start}
+  .pegawai-table{min-width:900px}
   .customer-panel .head-row{align-items:flex-start;flex-direction:row}
   .customer-head-actions{align-items:flex-end;flex-direction:column}
   .customer-status-filter{align-items:flex-start;flex-direction:column;gap:5px}

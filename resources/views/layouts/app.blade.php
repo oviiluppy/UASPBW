@@ -57,17 +57,17 @@
         ['transaksi.index',  'Transaksi',   'transaksi.*', 'transaksi',  false],
         ['promosi.index',    'Teks Promosi','promosi.*',   'promosi',    false],
         ['laporan.index',    'Laporan',     'laporan.*',   'laporan',    true],
-        ['pegawai.index',    'Pegawai',     'pegawai.*',  'pegawai',    true],
+        ['pegawai.index',   'Akun Pengguna', 'pegawai.*', 'pegawai', true],
     ];
     $menu = collect($semua)->reject(fn ($m) => $m[4] && ! $pemilik)->values();
 
-    // Navigasi bawah (ponsel): pemilik punya 4 menu utama + "Lainnya"; pemasaran 5 menu langsung.
+    // Navigasi bawah (ponsel): empat menu utama ditambah "Lainnya" bila menu tambahan tersedia.
     if ($pemilik) {
         $utama  = $menu->filter(fn ($m) => in_array($m[0], ['dashboard', 'persediaan.index', 'transaksi.index', 'promosi.index']))->values();
         $lainnya = $menu->reject(fn ($m) => in_array($m[0], ['dashboard', 'persediaan.index', 'transaksi.index', 'promosi.index']))->values();
     } else {
-        $utama = $menu;
-        $lainnya = collect();
+        $utama = $menu->filter(fn ($m) => in_array($m[0], ['dashboard', 'transaksi.index', 'pelanggan.index', 'promosi.index']))->values();
+        $lainnya = $menu->reject(fn ($m) => in_array($m[0], ['dashboard', 'transaksi.index', 'pelanggan.index', 'promosi.index']))->values();
     }
     $lainnyaAktif = $lainnya->contains(fn ($m) => request()->routeIs($m[2]));
 @endphp

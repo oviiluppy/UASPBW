@@ -106,7 +106,7 @@ class DatabaseSeeder extends Seeder
 
         $stok = StokTelur::saldo();
         $teksPromosi = implode("\n", [
-            '🥚 TELUR AYAM KAMPUNG ASLI FRESH!',
+            'TELUR AYAM KAMPUNG ASLI FRESH!',
             '',
             'Baru dipanen langsung dari peternakan kami di Subang.',
             '✅ Stok tersedia: ' . number_format($stok, 1, ',', '.') . ' kg',

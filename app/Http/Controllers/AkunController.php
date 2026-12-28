@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\TransaksiPenjualan;
 use App\Models\PengaturanAplikasi;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -107,11 +106,22 @@ class AkunController extends Controller
         return redirect()->route('profil.index')->with('ok', 'Profil berhasil diperbarui.');
     }
 
-    public function pegawai()
+    public function pegawai(Request $request)
     {
-        $pegawai = User::where('role', 'pemasaran')->orderBy('name')->get();
+        $status = $request->validate([
+            'status' => 'sometimes|in:aktif,nonaktif,semua',
+        ])['status'] ?? 'aktif';
+        $query = User::whereIn('role', ['pemilik', 'pemasaran']);
 
-        return view('pegawai.index', compact('pegawai'));
+        if ($status !== 'semua') {
+            $query->where('aktif', $status === 'aktif');
+        }
+
+        $akun = $query->orderBy('name')->get();
+        $akunPemilik = $akun->where('role', 'pemilik');
+        $pegawai = $akun->where('role', 'pemasaran');
+
+        return view('pegawai.index', compact('akunPemilik', 'pegawai', 'status'));
     }
 
     public function tambahPegawai(Request $request)
@@ -144,15 +154,19 @@ class AkunController extends Controller
         return redirect()->route('pegawai.index')->with('ok', 'Kata sandi ' . $user->name . ' berhasil direset.');
     }
 
-    public function hapusPegawai(User $user)
+    public function ubahStatusPegawai(Request $request, User $user)
     {
         abort_unless($user->role === 'pemasaran', 404);
 
-        DB::transaction(function () use ($user) {
-            TransaksiPenjualan::where('user_id', $user->id)->update(['user_id' => null]);
-            $user->delete();
-        });
+        $data = $request->validate([
+            'aktif' => 'required|boolean',
+        ]);
 
-        return redirect()->route('pegawai.index')->with('ok', 'Akun pegawai berhasil dihapus dan aksesnya dicabut. Riwayat transaksi tetap tersimpan.');
+        $user->update(['aktif' => $data['aktif']]);
+        $status = $user->aktif ? 'diaktifkan kembali' : 'diarsipkan';
+        $filter = $user->aktif ? 'aktif' : 'nonaktif';
+
+        return redirect()->route('pegawai.index', ['status' => $filter])
+            ->with('ok', 'Akun '.$user->name.' berhasil '.$status.'. Riwayat transaksi tetap tersimpan.');
     }
 }

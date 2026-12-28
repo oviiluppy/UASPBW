@@ -22,6 +22,17 @@ class TransaksiController extends Controller
      */
     public function index(Request $request)
     {
+        $data = $request->validate([
+            'bulan' => 'nullable|date_format:Y-m',
+            'semua_bulan' => 'nullable|boolean',
+        ], [
+            'bulan.date_format' => 'Pilih bulan yang valid.',
+        ]);
+
+        $bulan = $request->boolean('semua_bulan')
+            ? null
+            : ($data['bulan'] ?? now()->format('Y-m'));
+
         $edit = null;
         if ($request->filled('ubah')) {
             $edit = TransaksiPenjualan::findOrFail($request->input('ubah'));
@@ -33,14 +44,20 @@ class TransaksiController extends Controller
             ->map(fn ($h) => ['mulai' => $h->berlaku_mulai->toDateString(), 'harga' => (float) $h->harga_per_kg])
             ->values();
 
+        $transaksi = TransaksiPenjualan::milikUser($request->user())
+            ->with(['pelanggan', 'diubahOleh']);
+
+        if ($bulan) {
+            $transaksi->whereYear('tanggal', substr($bulan, 0, 4))
+                ->whereMonth('tanggal', substr($bulan, 5, 2));
+        }
+
         return view('transaksi.index', [
-            'transaksi' => TransaksiPenjualan::milikUser($request->user())
-                ->with(['pelanggan', 'diubahOleh'])
-                ->orderByDesc('tanggal')->orderByDesc('id')
-                ->get(),
+            'transaksi' => $transaksi->orderByDesc('tanggal')->orderByDesc('id')->get(),
             'pelanggan' => Pelanggan::aktif()->orderBy('nama')->get(),
             'edit' => $edit,
             'hargaJs' => $hargaJs,
+            'bulan' => $bulan,
         ]);
     }
 

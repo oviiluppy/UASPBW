@@ -86,7 +86,7 @@ class AuthController extends Controller
             'password' => 'required',
         ]);
 
-        if (Auth::attempt($cred, $request->boolean('ingat'))) {
+        if (Auth::attempt($cred + ['aktif' => true], $request->boolean('ingat'))) {
             $request->session()->regenerate();
             return redirect()->intended(route('dashboard'));
         }
