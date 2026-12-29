@@ -1,14 +1,56 @@
 @extends('layouts.app')
 
-@section('title', 'Kelola Pegawai')
-@section('subtitle', 'Tambah akun, reset kata sandi, atau hapus akses pegawai')
+@section('title', 'Akun Pengguna')
+@section('subtitle', 'Kelola akun pemilik dan pegawai pemasaran')
 
 @section('content')
 <div class="card pegawai-panel">
+    <form method="get" action="{{ route('pegawai.index') }}" class="pegawai-status-filter">
+        <label for="statusPegawai">Status seluruh akun</label>
+        <select id="statusPegawai" name="status">
+            <option value="aktif" @selected($status === 'aktif')>Aktif</option>
+            <option value="nonaktif" @selected($status === 'nonaktif')>Diarsipkan</option>
+            <option value="semua" @selected($status === 'semua')>Semua</option>
+        </select>
+        <button type="submit" class="btn sm ghost">Tampilkan</button>
+        <span class="muted-note">Menampilkan {{ $akunPemilik->count() + $pegawai->count() }} akun</span>
+    </form>
+
+    <h2>Akun Pemilik</h2>
+    <p class="muted-note">Akun pemilik usaha yang memiliki akses penuh ke aplikasi.</p>
+    <div class="tw">
+        <table class="pegawai-table">
+            <thead>
+                <tr><th>Pemilik</th><th>Email</th><th>No. HP / WA</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+            @forelse ($akunPemilik as $item)
+                @php
+                    $namaKata = preg_split('/\s+/', trim($item->name));
+                    $inisialPemilik = mb_strtoupper(mb_substr($namaKata[0], 0, 1) . (count($namaKata) > 1 ? mb_substr($namaKata[1], 0, 1) : ''));
+                @endphp
+                <tr>
+                    <td>
+                        <span class="pegawai-identitas">
+                            <span class="pegawai-avatar">{{ $inisialPemilik }}</span>
+                            <span><b>{{ $item->name }}</b><small>Pemilik Usaha</small></span>
+                        </span>
+                    </td>
+                    <td>{{ $item->email }}</td>
+                    <td>{{ $item->no_telepon ?: '-' }}</td>
+                    <td><span class="pegawai-status {{ $item->aktif ? 'is-active' : 'is-archived' }}">{{ $item->aktif ? 'Aktif' : 'Diarsipkan' }}</span></td>
+                </tr>
+            @empty
+                <tr><td colspan="4" class="empty">Belum ada akun pemilik untuk status ini.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
+
     <div class="head-row">
         <div>
-            <h2>Akun Pegawai (Pemasaran)</h2>
-            <p class="muted-note">Total {{ $pegawai->count() }} akun pegawai aktif. Menghapus akun mencabut akses; riwayat transaksi tetap tersimpan.</p>
+            <h2>Akun Pegawai</h2>
+            <p class="muted-note">Akun yang diarsipkan tidak dapat masuk. Riwayat transaksi tetap tersimpan dan akun dapat diaktifkan kembali.</p>
         </div>
         <button type="button" class="btn sm" data-dialog-open="tambahPegawaiDialog">+ Tambah Akun Pegawai</button>
     </div>
@@ -16,7 +58,7 @@
     <div class="tw">
         <table class="pegawai-table">
             <thead>
-                <tr><th>Pegawai</th><th>Email</th><th>No. HP / WA</th><th>Aksi</th></tr>
+                <tr><th>Pegawai</th><th>Email</th><th>No. HP / WA</th><th>Status</th><th>Aksi</th></tr>
             </thead>
             <tbody>
             @forelse ($pegawai as $item)
@@ -33,13 +75,18 @@
                     </td>
                     <td>{{ $item->email }}</td>
                     <td>{{ $item->no_telepon ?: '-' }}</td>
+                    <td><span class="pegawai-status {{ $item->aktif ? 'is-active' : 'is-archived' }}">{{ $item->aktif ? 'Aktif' : 'Diarsipkan' }}</span></td>
                     <td class="pegawai-actions">
-                        <button type="button" class="btn sm ghost" data-dialog-open="resetSandiDialog-{{ $item->id }}">Reset Sandi</button>
-                        <button type="button" class="btn sm danger-outline" data-dialog-open="hapusPegawaiDialog-{{ $item->id }}">Hapus Akun</button>
+                        @if ($item->aktif)
+                            <button type="button" class="btn sm ghost" data-dialog-open="resetSandiDialog-{{ $item->id }}">Reset Sandi</button>
+                        @endif
+                        <button type="button" class="btn sm {{ $item->aktif ? 'danger-outline' : 'ghost' }}" data-dialog-open="ubahStatusPegawaiDialog-{{ $item->id }}">
+                            {{ $item->aktif ? 'Arsipkan' : 'Aktifkan' }}
+                        </button>
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="4" class="empty">Belum ada akun pegawai.</td></tr>
+                <tr><td colspan="5" class="empty">{{ $status === 'aktif' ? 'Belum ada akun pegawai aktif.' : ($status === 'nonaktif' ? 'Belum ada akun pegawai yang diarsipkan.' : 'Belum ada akun pegawai.') }}</td></tr>
             @endforelse
             </tbody>
         </table>
@@ -119,21 +166,28 @@
         </form>
     </dialog>
 
-    <dialog class="app-modal confirm-modal" id="hapusPegawaiDialog-{{ $item->id }}" aria-labelledby="hapusPegawaiTitle-{{ $item->id }}">
+    <dialog class="app-modal confirm-modal" id="ubahStatusPegawaiDialog-{{ $item->id }}" aria-labelledby="ubahStatusPegawaiTitle-{{ $item->id }}">
         <div class="modal-heading">
             <div>
-                <h2 id="hapusPegawaiTitle-{{ $item->id }}">Hapus Akun Pegawai?</h2>
+                <h2 id="ubahStatusPegawaiTitle-{{ $item->id }}">{{ $item->aktif ? 'Arsipkan Akun Pegawai?' : 'Aktifkan Akun Pegawai?' }}</h2>
                 <p>{{ $item->name }} · {{ $item->email }}</p>
             </div>
             <button type="button" class="modal-close" data-dialog-close aria-label="Tutup">×</button>
         </div>
-        <p>Akun ini tidak dapat digunakan untuk masuk lagi. Riwayat transaksi pegawai tetap tersimpan.</p>
-        <form method="post" action="{{ route('pegawai.destroy', $item) }}">
+        <p>
+            @if ($item->aktif)
+                Pegawai ini tidak dapat masuk setelah diarsipkan. Riwayat transaksi tetap tersimpan dan akun dapat diaktifkan kembali kapan saja.
+            @else
+                Pegawai ini dapat masuk kembali dan menggunakan fitur pemasaran setelah akunnya diaktifkan.
+            @endif
+        </p>
+        <form method="post" action="{{ route('pegawai.status', $item) }}">
             @csrf
-            @method('DELETE')
+            @method('PATCH')
+            <input type="hidden" name="aktif" value="{{ $item->aktif ? 0 : 1 }}">
             <div class="modal-actions">
                 <button type="button" class="btn ghost" data-dialog-close>Batal</button>
-                <button type="submit" class="btn danger-button">Ya, Hapus Akun</button>
+                <button type="submit" class="btn {{ $item->aktif ? 'danger-button' : '' }}">Ya, {{ $item->aktif ? 'Arsipkan' : 'Aktifkan' }}</button>
             </div>
         </form>
     </dialog>

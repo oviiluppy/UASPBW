@@ -21,6 +21,11 @@ class RedirectIfAuthenticated
 
         foreach ($guards as $guard) {
             if (Auth::guard($guard)->check()) {
+                if (! Auth::guard($guard)->user()->aktif) {
+                    Auth::guard($guard)->logout();
+                    continue;
+                }
+
                 return redirect(RouteServiceProvider::HOME);
             }
         }

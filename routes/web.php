@@ -23,10 +23,9 @@ Route::middleware('guest')->group(function () {
 });
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'active'])->group(function () {
     // Pemilik dan pemasaran
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-
     Route::resource('pelanggan', PelangganController::class)
         ->except(['show', 'destroy'])->parameters(['pelanggan' => 'pelanggan']);
 
@@ -35,6 +34,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/promosi', [PromosiController::class, 'index'])->name('promosi.index');
     Route::post('/promosi', [PromosiController::class, 'store'])->name('promosi.store');
+    Route::post('/promosi/foto', [PromosiController::class, 'simpanFoto'])->name('promosi.foto.store');
+    Route::delete('/promosi/foto', [PromosiController::class, 'hapusFoto'])->name('promosi.foto.destroy');
+    Route::delete('/promosi/riwayat', [PromosiController::class, 'hapusSemuaRiwayat'])->name('promosi.riwayat.destroy');
+    Route::delete('/promosi/{promosi}', [PromosiController::class, 'destroy'])->name('promosi.destroy');
 
     // Laporan: pemilik melihat semua (transaksi + persediaan), pemasaran hanya penjualan miliknya.
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
@@ -47,9 +50,8 @@ Route::middleware('auth')->group(function () {
         Route::patch('/pelanggan/{pelanggan}/status', [PelangganController::class, 'ubahStatus'])->name('pelanggan.status');
         Route::get('/pegawai', [AkunController::class, 'pegawai'])->name('pegawai.index');
         Route::post('/pegawai', [AkunController::class, 'tambahPegawai'])->name('pegawai.store');
+        Route::patch('/pegawai/{user}/status', [AkunController::class, 'ubahStatusPegawai'])->name('pegawai.status');
         Route::put('/pegawai/{user}/reset-sandi', [AkunController::class, 'resetSandi'])->name('pegawai.reset-sandi');
-        Route::delete('/pegawai/{user}', [AkunController::class, 'hapusPegawai'])->name('pegawai.destroy');
-
         Route::get('/persediaan', [PersediaanController::class, 'index'])->name('persediaan.index');
         Route::post('/persediaan', [PersediaanController::class, 'store'])->name('persediaan.store');
         Route::post('/persediaan/kurangi', [PersediaanController::class, 'kurangi'])->name('persediaan.kurangi');

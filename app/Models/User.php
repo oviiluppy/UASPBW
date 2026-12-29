@@ -10,7 +10,12 @@ use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
+    /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
+
+    protected $attributes = [
+        'aktif' => true,
+    ];
 
     /**
      * The attributes that are mass assignable.
@@ -22,6 +27,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'aktif',
         'no_telepon',
         'foto_path',
     ];
@@ -43,6 +49,7 @@ class User extends Authenticatable
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'aktif' => 'boolean',
     ];
 
         public function isPemilik(): bool

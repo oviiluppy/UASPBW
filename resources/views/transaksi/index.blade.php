@@ -19,6 +19,21 @@
                 {{ $edit ? 'Ubah penjualan' : '+ Catat penjualan' }}
             </button>
         </div>
+
+        <form method="get" action="{{ route('transaksi.index') }}" class="transaction-date-filter">
+            <div class="f">
+                <label for="bulan">Bulan</label>
+                <input id="bulan" type="month" name="bulan" value="{{ $bulan }}">
+            </div>
+            <button type="submit" class="btn sm">Tampilkan</button>
+            @if ($bulan)
+                <a href="{{ route('transaksi.index', ['semua_bulan' => 1]) }}" class="btn sm ghost">Semua bulan</a>
+            @else
+                <a href="{{ route('transaksi.index', ['bulan' => now()->format('Y-m')]) }}" class="btn sm ghost">Bulan ini</a>
+            @endif
+        </form>
+        @error('bulan')<div class="err-t">{{ $message }}</div>@enderror
+
         @include('partials.paginasi-klien')
 
         {{-- Tabel (desktop) --}}
